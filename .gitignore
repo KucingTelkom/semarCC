@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+
+# Environment variables — never commit real keys
+.env.local
+.env.*.local
+
+# Data files — local order persistence (migrate to Supabase for production)
+data/orders.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.idea/
+.vscode/
+*.swp
+CLAUDE.md
+PRD_Orchestra_Website.md
