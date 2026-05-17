@@ -1,42 +1,63 @@
-import { existsSync, readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import { supabase } from "./supabase";
 
-const ORDERS_FILE = join(process.cwd(), "data", "orders.json");
+export async function createOrder(order) {
+  const { data, error } = await supabase
+    .from("orders")
+    .insert([
+      {
+        order_id: order.order_id,
+        status: order.status,
+        gross_amount: order.gross_amount,
+        items: order.items,
+        customer: order.customer,
+        midtrans_status: order.midtrans_status || null,
+        fraud_status: order.fraud_status || null,
+      },
+    ])
+    .select()
+    .single();
 
-function readAll() {
-  if (!existsSync(ORDERS_FILE)) return [];
-  try {
-    return JSON.parse(readFileSync(ORDERS_FILE, "utf8"));
-  } catch {
-    return [];
+  if (error) {
+    throw new Error(error.message);
   }
+  return data;
 }
 
-function writeAll(orders) {
-  writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), "utf8");
+export async function getOrder(orderId) {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .eq("order_id", orderId)
+    .single();
+
+  if (error) {
+    return null;
+  }
+  return data;
 }
 
-export function createOrder(order) {
-  const orders = readAll();
-  const record = { ...order, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
-  orders.push(record);
-  writeAll(orders);
-  return record;
+export async function updateOrder(orderId, patch) {
+  const { data, error } = await supabase
+    .from("orders")
+    .update(patch)
+    .eq("order_id", orderId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }
 
-export function getOrder(orderId) {
-  return readAll().find((o) => o.order_id === orderId) || null;
-}
+export async function listOrders() {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("*")
+    .order("created_at", { ascending: false });
 
-export function updateOrder(orderId, patch) {
-  const orders = readAll();
-  const idx = orders.findIndex((o) => o.order_id === orderId);
-  if (idx === -1) return null;
-  orders[idx] = { ...orders[idx], ...patch, updated_at: new Date().toISOString() };
-  writeAll(orders);
-  return orders[idx];
-}
-
-export function listOrders() {
-  return readAll();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }

@@ -5,85 +5,6 @@ import Nav    from "../components/Nav";
 import Footer from "../components/Footer";
 import { useAuth } from "../components/AuthContext";
 
-/* ── Credential hint box (development only) ──────────────── */
-function CredentialHint() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div style={{ marginTop: 32 }}>
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        style={{
-          background: "rgba(201,161,76,0.08)", border: "1px solid rgba(201,161,76,0.3)",
-          borderRadius: 6, padding: "10px 14px", cursor: "pointer",
-          width: "100%", textAlign: "left",
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.12em",
-          textTransform: "uppercase", color: "var(--gold)",
-          transition: "background 200ms ease",
-        }}
-      >
-        <span>🔑 Demo Credentials</span>
-        <span style={{ fontSize: 12 }}>{open ? "▲" : "▼"}</span>
-      </button>
-
-      {open && (
-        <div style={{
-          background: "rgba(201,161,76,0.05)", border: "1px solid rgba(201,161,76,0.2)",
-          borderTop: "none", borderRadius: "0 0 6px 6px",
-          padding: "16px 14px",
-        }}>
-          {/* Admin */}
-          <div style={{ marginBottom: 14 }}>
-            <div style={{
-              fontFamily: "var(--mono)", fontSize: 9, letterSpacing: "0.16em",
-              textTransform: "uppercase", color: "var(--gold)", marginBottom: 8,
-            }}>Admin</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {[
-                { email: "admin@semar.id",    pw: "SemarAdmin2026!" },
-                { email: "curator@semar.id",  pw: "Kurator@SCC" },
-              ].map(c => (
-                <div key={c.email} style={{
-                  fontFamily: "var(--mono)", fontSize: 10, color: "var(--ivory)",
-                  background: "rgba(243,236,223,0.04)", borderRadius: 4,
-                  padding: "6px 10px", lineHeight: 1.8,
-                }}>
-                  <span style={{ color: "var(--ivory-dim)" }}>email: </span>{c.email}<br />
-                  <span style={{ color: "var(--ivory-dim)" }}>pass: </span>{c.pw}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Public */}
-          <div>
-            <div style={{
-              fontFamily: "var(--mono)", fontSize: 9, letterSpacing: "0.16em",
-              textTransform: "uppercase", color: "var(--ivory-dim)", marginBottom: 8,
-            }}>Public / Member</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              {[
-                { email: "member@semar.id",  pw: "Member2026" },
-                { email: "anya@violin.id",   pw: "Biola1234" },
-                { email: "rizky@cello.com",  pw: "Cello5678" },
-              ].map(c => (
-                <div key={c.email} style={{
-                  fontFamily: "var(--mono)", fontSize: 10, color: "var(--ivory)",
-                  background: "rgba(243,236,223,0.04)", borderRadius: 4,
-                  padding: "6px 10px", lineHeight: 1.8,
-                }}>
-                  <span style={{ color: "var(--ivory-dim)" }}>email: </span>{c.email}<br />
-                  <span style={{ color: "var(--ivory-dim)" }}>pass: </span>{c.pw}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 /* ── Login form ──────────────────────────────────────────── */
 function LoginForm() {
@@ -120,7 +41,7 @@ function LoginForm() {
     setError("");
     setLoading(true);
 
-    const result = login(email, password);
+    const result = await login(email, password);
     setLoading(false);
 
     if (!result.ok) {
@@ -238,8 +159,7 @@ function LoginForm() {
           </a>
         </div>
 
-        {/* Hanya tampil di development */}
-        <CredentialHint />
+
       </div>
     </div>
   );

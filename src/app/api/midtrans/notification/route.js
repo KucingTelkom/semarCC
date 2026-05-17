@@ -54,7 +54,7 @@ export async function POST(req) {
   const status = statusMap[transaction_status] || "pending";
 
   try {
-    updateOrder(order_id, { status, midtrans_status: transaction_status, fraud_status });
+    await updateOrder(order_id, { status, midtrans_status: transaction_status, fraud_status });
     console.log("[midtrans/notification]", { order_id, transaction_status, status });
   } catch (err) {
     console.error("[midtrans/notification] Failed to update order:", err.message);

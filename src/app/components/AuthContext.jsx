@@ -1,46 +1,62 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
-import { validateCredentials } from "@/lib/users";
+import { supabase } from "@/lib/supabase";
 
-const STORAGE_KEY = "semar_user";
 const AuthCtx = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser]       = useState(null);
+  const [user, setUser] = useState(null);
   const [hydrated, setHydrated] = useState(false);
 
-  // Rehydrate dari localStorage setelah mount
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {}
-    setHydrated(true);
+    let mounted = true;
+
+    async function fetchProfile(authUser) {
+      if (!authUser) {
+        if (mounted) setUser(null);
+        return;
+      }
+      const { data } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", authUser.id)
+        .single();
+      
+      if (mounted) {
+        setUser(data ? { ...authUser, ...data } : authUser);
+      }
+    }
+
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      fetchProfile(session?.user);
+      if (mounted) setHydrated(true);
+    });
+
+    // Listen to auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      fetchProfile(session?.user);
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  /**
-   * login(email, password) → { ok: true, user } | { ok: false, error: string }
-   *
-   * Jika credentials valid, simpan user ke state & localStorage.
-   * Field `password` tidak pernah disimpan.
-   */
-  const login = (email, password) => {
-    const validated = validateCredentials(email, password);
-    if (!validated) {
-      return { ok: false, error: "Email atau password salah." };
+  const login = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      return { ok: false, error: error.message };
     }
-    const u = { ...validated, loggedInAt: Date.now() };
-    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(u)); } catch {}
-    setUser(u);
-    return { ok: true, user: u };
+    return { ok: true, user: data.user };
   };
 
-  const logout = () => {
-    try { window.localStorage.removeItem(STORAGE_KEY); } catch {}
+  const logout = async () => {
+    await supabase.auth.signOut();
     setUser(null);
   };
 
-  /** Shorthand: apakah user yang login adalah admin? */
   const isAdmin = user?.role === "admin";
 
   return (
@@ -54,8 +70,8 @@ export function useAuth() {
   const ctx = useContext(AuthCtx);
   if (!ctx) return {
     user: null, hydrated: false,
-    login: () => ({ ok: false, error: "No provider" }),
-    logout: () => {},
+    login: async () => ({ ok: false, error: "No provider" }),
+    logout: async () => {},
     isAdmin: false,
   };
   return ctx;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { products, SHIPPING_FLAT_IDR } from "../../../shop/_data";
+import { SHIPPING_FLAT_IDR } from "../../../shop/_data";
 import { createOrder } from "../../../../lib/orders";
+import { supabase } from "../../../../lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,6 +41,12 @@ export async function POST(req) {
     return NextResponse.json({ error: "Customer details are required." }, { status: 400 });
   }
 
+  // Fetch products from database to ensure correct prices
+  const { data: products, error: dbError } = await supabase.from("products").select("*");
+  if (dbError || !products) {
+    return NextResponse.json({ error: "Failed to load product catalog." }, { status: 500 });
+  }
+
   // Re-price every line item from the canonical product table.
   const item_details = [];
   let gross = 0;
@@ -50,7 +57,7 @@ export async function POST(req) {
     }
     const qty = Math.max(1, Math.min(99, parseInt(line.qty, 10) || 0));
     if (qty <= 0) continue;
-    const price = Math.round(prod.priceIDR);
+    const price = Math.round(prod.priceIDR || prod.price_idr);
     item_details.push({
       id: prod.slug,
       price,
@@ -173,9 +180,9 @@ export async function POST(req) {
     return NextResponse.json({ error: message, raw: data }, { status: 502 });
   }
 
-  // Persist pending order to data/orders.json
+  // Persist pending order to Supabase
   try {
-    createOrder({
+    await createOrder({
       order_id,
       status: "pending",
       gross_amount: gross,
@@ -196,7 +203,7 @@ export async function POST(req) {
       },
     });
   } catch (err) {
-    // Non-fatal: order persistence failure should not block payment
+    // Non-fatal: order persistence failure should not block payment (though in a real app, maybe it should)
     console.error("[midtrans/charge] Failed to save order:", err.message);
   }
 

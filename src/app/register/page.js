@@ -3,6 +3,7 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Nav from "../components/Nav";
 import Footer from "../components/Footer";
+import { supabase } from "@/lib/supabase";
 
 function RegisterForm() {
   const router = useRouter();
@@ -15,8 +16,39 @@ function RegisterForm() {
   const [confirm, setConfirm] = useState("");
   const [agreed, setAgreed] = useState(false);
 
-  const handleSubmit = (e) => {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (password !== confirm) {
+      setError("Passwords do not match");
+      return;
+    }
+    setError("");
+    setLoading(true);
+
+    const { data, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+    });
+
+    if (authError) {
+      setError(authError.message);
+      setLoading(false);
+      return;
+    }
+
+    if (data?.user) {
+      await supabase.from("profiles").insert([{
+        id: data.user.id,
+        email,
+        name,
+        role: "public"
+      }]);
+    }
+
+    setLoading(false);
     router.push(`/login?redirect=${redirect}`);
   };
 
@@ -48,6 +80,15 @@ function RegisterForm() {
         </h1>
 
         <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {error && (
+            <div style={{
+              background: "rgba(180,30,50,0.15)", border: "1px solid rgba(180,30,50,0.4)",
+              borderRadius: 6, padding: "12px 16px",
+              fontFamily: "var(--sans)", fontSize: 13, color: "#f08090",
+            }}>
+              {error}
+            </div>
+          )}
           <div>
             <label style={labelStyle}>Full Name</label>
             <input
@@ -98,8 +139,8 @@ function RegisterForm() {
             </span>
           </label>
 
-          <button type="submit" className="btn btn-burgundy hoverable" style={{ marginTop: 8, justifyContent: "center" }}>
-            Create Account <span className="arrow">→</span>
+          <button type="submit" disabled={loading} className="btn btn-burgundy hoverable" style={{ marginTop: 8, justifyContent: "center", opacity: loading ? 0.7 : 1 }}>
+            {loading ? "Creating Account…" : <>Create Account <span className="arrow">→</span></>}
           </button>
         </form>
 
